@@ -1,0 +1,503 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NEWS2 조기경고점수 계산기</title>
+  <style>
+    :root {
+      --blue: #2F5C8F;
+      --green: #4FA08B;
+      --orange: #F2994A;
+      --red: #D64545;
+      --bg: #F6F8FB;
+      --text: #1F2937;
+      --muted: #6B7280;
+      --border: #D9E2EC;
+      --card: #FFFFFF;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Noto Sans KR", "Malgun Gothic", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: var(--blue);
+      color: white;
+      padding: 22px 18px;
+      text-align: center;
+    }
+    header h1 { margin: 0; font-size: 26px; }
+    header p { margin: 6px 0 0; opacity: 0.9; font-size: 14px; }
+    main {
+      max-width: 1100px;
+      margin: 22px auto;
+      padding: 0 16px 32px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 360px;
+      gap: 18px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 8px 24px rgba(31, 41, 55, 0.06);
+      overflow: hidden;
+    }
+    .card h2 {
+      margin: 0;
+      padding: 16px 18px;
+      font-size: 19px;
+      color: var(--blue);
+      border-bottom: 1px solid var(--border);
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      padding: 18px;
+    }
+    label { display: block; font-weight: 700; margin-bottom: 7px; }
+    .hint { color: var(--muted); font-size: 12px; margin-top: 4px; }
+    input, select {
+      width: 100%;
+      min-height: 46px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 17px;
+      background: white;
+    }
+    input:focus, select:focus {
+      outline: 3px solid rgba(47, 92, 143, 0.18);
+      border-color: var(--blue);
+    }
+    .full { grid-column: 1 / -1; }
+    .actions {
+      padding: 0 18px 18px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    button {
+      border: none;
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .primary { background: var(--blue); color: white; }
+    .secondary { background: #E8EEF6; color: var(--blue); }
+    .result-panel { padding: 18px; }
+    .score-box {
+      border-radius: 16px;
+      padding: 18px;
+      text-align: center;
+      color: white;
+      background: var(--green);
+      margin-bottom: 14px;
+    }
+    .score-box.low { background: var(--green); }
+    .score-box.medium { background: var(--orange); }
+    .score-box.high { background: var(--red); }
+    .score-box.neutral { background: #64748B; }
+    .score-label { font-size: 14px; opacity: 0.95; }
+    .score-value { font-size: 54px; font-weight: 900; line-height: 1; margin: 8px 0; }
+    .risk { font-size: 20px; font-weight: 800; }
+    .message {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      background: #FAFBFC;
+      margin-bottom: 14px;
+      font-size: 15px;
+    }
+    .warning {
+      border-color: rgba(214, 69, 69, 0.35);
+      background: #FFF5F5;
+      color: #8A1F1F;
+      font-weight: 700;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      background: white;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    th, td { padding: 10px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { background: #EFF4FA; color: var(--blue); }
+    tr:last-child td { border-bottom: none; }
+    .note {
+      padding: 14px 18px 18px;
+      color: var(--muted);
+      font-size: 13px;
+      border-top: 1px solid var(--border);
+      background: #FBFCFE;
+    }
+
+    .info-section {
+      max-width: 1100px;
+      margin: 0 auto 40px;
+      padding: 0 16px;
+    }
+    .info-content { padding: 18px; }
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 14px;
+    }
+    .severity-card {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      background: #FAFBFC;
+    }
+    .severity-card h3 { margin: 0 0 8px; font-size: 17px; color: var(--blue); }
+    .severity-card p { margin: 0; font-size: 14px; }
+    .severity-card.very-low { border-left: 6px solid #64748B; }
+    .severity-card.low-risk { border-left: 6px solid var(--green); }
+    .severity-card.medium-risk { border-left: 6px solid var(--orange); }
+    .severity-card.high-risk { border-left: 6px solid var(--red); }
+    .info-list { margin: 8px 0 0 18px; padding: 0; }
+    .info-list li { margin: 6px 0; }
+    @media (max-width: 860px) {
+      main { grid-template-columns: 1fr; }
+      .form-grid { grid-template-columns: 1fr; }
+      .info-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+
+  <meta name="theme-color" content="#2F5C8F" />
+  <meta name="description" content="NEWS2 조기경고점수 계산기 PWA" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icons/icon-192.png" sizes="192x192" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+</head>
+<body>
+  <header>
+    <h1>NEWS2 조기경고점수 계산기</h1>
+    <p>National Early Warning Score 2 · 일반 환자는 SpO₂ Scale 1 사용</p>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>환자 활력징후 입력</h2>
+      <div class="form-grid">
+        <div>
+          <label for="rr">호흡수</label>
+          <input id="rr" type="number" min="0" step="1" inputmode="numeric" placeholder="예: 20" />
+          <div class="hint">회/분</div>
+        </div>
+        <div>
+          <label for="spo2">산소포화도</label>
+          <input id="spo2" type="number" min="0" max="100" step="1" inputmode="numeric" placeholder="예: 96" />
+          <div class="hint">%</div>
+        </div>
+        <div>
+          <label for="oxygen">산소 투여 여부</label>
+          <select id="oxygen">
+            <option value="0">아니오 · Room air</option>
+            <option value="2">예 · 산소 투여 중</option>
+          </select>
+        </div>
+        <div>
+          <label for="spo2scale">SpO₂ Scale</label>
+          <select id="spo2scale">
+            <option value="1">Scale 1 · 일반 환자</option>
+            <option value="2">Scale 2 · 고탄산혈증 위험 환자</option>
+          </select>
+          <div class="hint">Scale 2는 임상의가 지시한 경우에만 사용</div>
+        </div>
+        <div>
+          <label for="temp">체온</label>
+          <input id="temp" type="number" min="25" max="45" step="0.1" inputmode="decimal" placeholder="예: 36.8" />
+          <div class="hint">℃</div>
+        </div>
+        <div>
+          <label for="sbp">수축기 혈압</label>
+          <input id="sbp" type="number" min="0" step="1" inputmode="numeric" placeholder="예: 120" />
+          <div class="hint">mmHg</div>
+        </div>
+        <div>
+          <label for="hr">심박수</label>
+          <input id="hr" type="number" min="0" step="1" inputmode="numeric" placeholder="예: 88" />
+          <div class="hint">회/분</div>
+        </div>
+        <div>
+          <label for="consciousness">의식상태</label>
+          <select id="consciousness">
+            <option value="0">Alert</option>
+            <option value="3">New confusion</option>
+            <option value="3">Voice 반응</option>
+            <option value="3">Pain 반응</option>
+            <option value="3">Unresponsive</option>
+          </select>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="primary" type="button" onclick="calculateNEWS2()">NEWS2 계산</button>
+        <button class="secondary" type="button" onclick="resetForm()">초기화</button>
+      </div>
+      <div class="note">
+        본 계산기는 교육 및 선별 보조용입니다. 실제 보고/호출 기준은 병원 내부 신속대응체계 및 담당 의료진 판단을 따르세요.
+      </div>
+    </section>
+
+    <aside class="card">
+      <h2>계산 결과</h2>
+      <div class="result-panel">
+        <div id="scoreBox" class="score-box neutral">
+          <div class="score-label">NEWS2 총점</div>
+          <div id="totalScore" class="score-value">-</div>
+          <div id="riskLabel" class="risk">입력 후 계산</div>
+        </div>
+        <div id="recommendation" class="message">활력징후를 입력하고 계산 버튼을 누르세요.</div>
+        <div id="singleWarning" class="message warning" style="display:none;"></div>
+        <table aria-label="항목별 NEWS2 점수">
+          <thead>
+            <tr><th>항목</th><th>점수</th></tr>
+          </thead>
+          <tbody id="breakdown">
+            <tr><td>호흡수</td><td>-</td></tr>
+            <tr><td>SpO₂</td><td>-</td></tr>
+            <tr><td>산소 투여</td><td>-</td></tr>
+            <tr><td>체온</td><td>-</td></tr>
+            <tr><td>수축기 혈압</td><td>-</td></tr>
+            <tr><td>심박수</td><td>-</td></tr>
+            <tr><td>의식상태</td><td>-</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </aside>
+  </main>
+
+  <section class="info-section card">
+    <h2>NEWS2 조기경고점수체계 안내</h2>
+    <div class="info-content">
+      <p>
+        <strong>NEWS2(National Early Warning Score 2)</strong>는 성인 입원 환자의 활력징후 변화를 점수화하여
+        임상적 악화 가능성을 조기에 발견하고, 관찰 빈도 조정·의료진 보고·신속대응팀 호출 여부 판단을 돕는 조기경고점수체계입니다.
+      </p>
+      <ul class="info-list">
+        <li>평가 항목: 호흡수, 산소포화도, 산소 투여 여부, 체온, 수축기 혈압, 심박수, 의식상태</li>
+        <li>각 항목은 정상 범위에서 벗어날수록 0~3점으로 부여되며, 점수를 합산해 최종 NEWS2 점수를 산출합니다.</li>
+        <li>총점이 낮더라도 <strong>단일 항목 3점</strong>이 있으면 해당 활력징후 이상을 주의 깊게 평가해야 합니다.</li>
+        <li>SpO₂ Scale 2는 만성 고탄산혈증 위험 환자 등 임상의가 별도로 지시한 경우에만 사용합니다.</li>
+      </ul>
+
+      <div class="info-grid" aria-label="NEWS2 최종 점수범위별 중증도 설명">
+        <div class="severity-card very-low">
+          <h3>0점 · 매우 낮음</h3>
+          <p>현재 입력된 활력징후 기준으로 악화 위험이 매우 낮은 상태입니다. 병원 지침에 따른 정기 모니터링을 지속합니다.</p>
+        </div>
+        <div class="severity-card low-risk">
+          <h3>1~4점 · 낮음</h3>
+          <p>경미한 이상 소견이 있을 수 있습니다. 환자 상태 변화를 관찰하고 필요 시 관찰 빈도 증가 또는 담당 의료진 보고를 고려합니다.</p>
+        </div>
+        <div class="severity-card medium-risk">
+          <h3>5~6점 또는 단일 항목 3점 · 중등도</h3>
+          <p>임상적 악화 가능성이 있어 즉시 의료진 평가가 필요할 수 있습니다. 모니터링을 강화하고 병원 프로토콜에 따라 보고합니다.</p>
+        </div>
+        <div class="severity-card high-risk">
+          <h3>7점 이상 · 고위험</h3>
+          <p>악화 위험이 높은 상태입니다. 즉각적인 의료진 평가와 함께 신속대응팀(RRT/MET) 호출 또는 중환자 평가를 고려합니다.</p>
+        </div>
+      </div>
+
+      <div class="message" style="margin-top:14px;">
+        ※ 본 설명은 교육 및 선별 보조 목적입니다. 실제 대응 기준, 보고 체계, RRT 호출 기준은 기관별 지침과 담당 의료진 판단을 우선합니다.
+      </div>
+    </div>
+  </section>
+
+
+  <script>
+    function val(id) {
+      const raw = document.getElementById(id).value;
+      if (raw === "") return null;
+      const n = Number(raw);
+      return Number.isFinite(n) ? n : null;
+    }
+
+    function scoreRespiratoryRate(rr) {
+      if (rr === null) return null;
+      if (rr <= 8) return 3;
+      if (rr <= 11) return 1;
+      if (rr <= 20) return 0;
+      if (rr <= 24) return 2;
+      return 3;
+    }
+
+    function scoreSpo2Scale1(spo2) {
+      if (spo2 === null) return null;
+      if (spo2 <= 91) return 3;
+      if (spo2 <= 93) return 2;
+      if (spo2 <= 95) return 1;
+      return 0;
+    }
+
+    function scoreSpo2Scale2(spo2, oxygenScore) {
+      if (spo2 === null) return null;
+      const onOxygen = oxygenScore === 2;
+      if (spo2 <= 83) return 3;
+      if (spo2 <= 85) return 2;
+      if (spo2 <= 87) return 1;
+      if (spo2 <= 92) return 0;
+      if (spo2 <= 94) return onOxygen ? 1 : 0;
+      if (spo2 <= 96) return onOxygen ? 2 : 0;
+      return onOxygen ? 3 : 0;
+    }
+
+    function scoreTemperature(temp) {
+      if (temp === null) return null;
+      if (temp <= 35.0) return 3;
+      if (temp <= 36.0) return 1;
+      if (temp <= 38.0) return 0;
+      if (temp <= 39.0) return 1;
+      return 2;
+    }
+
+    function scoreSbp(sbp) {
+      if (sbp === null) return null;
+      if (sbp <= 90) return 3;
+      if (sbp <= 100) return 2;
+      if (sbp <= 110) return 1;
+      if (sbp <= 219) return 0;
+      return 3;
+    }
+
+    function scoreHeartRate(hr) {
+      if (hr === null) return null;
+      if (hr <= 40) return 3;
+      if (hr <= 50) return 1;
+      if (hr <= 90) return 0;
+      if (hr <= 110) return 1;
+      if (hr <= 130) return 2;
+      return 3;
+    }
+
+    function validateInputs() {
+      const fields = [
+        ["rr", "호흡수"], ["spo2", "산소포화도"], ["temp", "체온"],
+        ["sbp", "수축기 혈압"], ["hr", "심박수"]
+      ];
+      const missing = fields.filter(([id]) => val(id) === null).map(([, name]) => name);
+      if (missing.length) {
+        alert("다음 값을 입력하세요: " + missing.join(", "));
+        return false;
+      }
+      const spo2 = val("spo2");
+      if (spo2 < 0 || spo2 > 100) {
+        alert("산소포화도는 0~100 사이로 입력하세요.");
+        return false;
+      }
+      return true;
+    }
+
+    function calculateNEWS2() {
+      if (!validateInputs()) return;
+
+      const rr = val("rr");
+      const spo2 = val("spo2");
+      const oxygen = Number(document.getElementById("oxygen").value);
+      const spo2scale = document.getElementById("spo2scale").value;
+      const temp = val("temp");
+      const sbp = val("sbp");
+      const hr = val("hr");
+      const consciousness = Number(document.getElementById("consciousness").value);
+
+      const itemScores = [
+        ["호흡수", scoreRespiratoryRate(rr)],
+        ["SpO₂", spo2scale === "2" ? scoreSpo2Scale2(spo2, oxygen) : scoreSpo2Scale1(spo2)],
+        ["산소 투여", oxygen],
+        ["체온", scoreTemperature(temp)],
+        ["수축기 혈압", scoreSbp(sbp)],
+        ["심박수", scoreHeartRate(hr)],
+        ["의식상태", consciousness]
+      ];
+
+      const total = itemScores.reduce((sum, [, score]) => sum + score, 0);
+      const hasSingleThree = itemScores.some(([, score]) => score === 3);
+
+      let risk = "낮음";
+      let css = "low";
+      let recommendation = "정기 모니터링 또는 병원 지침에 따른 관찰을 지속하세요.";
+
+      if (total >= 7) {
+        risk = "고위험";
+        css = "high";
+        recommendation = "NEWS2 7점 이상입니다. 즉시 의료진 평가 및 신속대응팀/RRT 활성화를 고려하세요.";
+      } else if (total >= 5 || hasSingleThree) {
+        risk = "중등도";
+        css = "medium";
+        recommendation = "NEWS2 5~6점 또는 단일 항목 3점 기준에 해당합니다. 즉시 의료진 평가와 모니터링 강화를 고려하세요.";
+      } else if (total >= 1) {
+        risk = "낮음";
+        css = "low";
+        recommendation = "NEWS2 1~4점입니다. 환자 상태 변화에 유의하고 병원 지침에 따라 관찰 빈도 조정을 고려하세요.";
+      } else {
+        risk = "매우 낮음";
+        css = "low";
+        recommendation = "NEWS2 0점입니다. 정기 모니터링을 지속하세요.";
+      }
+
+      const box = document.getElementById("scoreBox");
+      box.className = "score-box " + css;
+      document.getElementById("totalScore").textContent = total;
+      document.getElementById("riskLabel").textContent = risk;
+      document.getElementById("recommendation").textContent = recommendation;
+
+      const warning = document.getElementById("singleWarning");
+      const threeItems = itemScores.filter(([, score]) => score === 3).map(([name]) => name);
+      if (threeItems.length) {
+        warning.style.display = "block";
+        warning.textContent = "단일 항목 3점 경고: " + threeItems.join(", ") + " 항목을 주의 깊게 평가하세요.";
+      } else {
+        warning.style.display = "none";
+        warning.textContent = "";
+      }
+
+      document.getElementById("breakdown").innerHTML = itemScores
+        .map(([name, score]) => `<tr><td>${name}</td><td><strong>${score}</strong></td></tr>`)
+        .join("");
+    }
+
+    function resetForm() {
+      ["rr", "spo2", "temp", "sbp", "hr"].forEach(id => document.getElementById(id).value = "");
+      document.getElementById("oxygen").value = "0";
+      document.getElementById("spo2scale").value = "1";
+      document.getElementById("consciousness").value = "0";
+      document.getElementById("scoreBox").className = "score-box neutral";
+      document.getElementById("totalScore").textContent = "-";
+      document.getElementById("riskLabel").textContent = "입력 후 계산";
+      document.getElementById("recommendation").textContent = "활력징후를 입력하고 계산 버튼을 누르세요.";
+      document.getElementById("singleWarning").style.display = "none";
+      document.getElementById("breakdown").innerHTML = `
+        <tr><td>호흡수</td><td>-</td></tr>
+        <tr><td>SpO₂</td><td>-</td></tr>
+        <tr><td>산소 투여</td><td>-</td></tr>
+        <tr><td>체온</td><td>-</td></tr>
+        <tr><td>수축기 혈압</td><td>-</td></tr>
+        <tr><td>심박수</td><td>-</td></tr>
+        <tr><td>의식상태</td><td>-</td></tr>`;
+    }
+  </script>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./service-worker.js').catch(function (error) {
+          console.log('Service worker registration failed:', error);
+        });
+      });
+    }
+  </script>
+</body>
+</html>

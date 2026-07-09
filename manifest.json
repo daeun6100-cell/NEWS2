@@ -1,0 +1,16 @@
+{
+  "name": "NEWS2 조기경고점수 계산기",
+  "short_name": "NEWS2 계산기",
+  "description": "성인 입원 환자 NEWS2 조기경고점수를 계산하고 위험도를 표시하는 PWA입니다.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F6F8FB",
+  "theme_color": "#2F5C8F",
+  "lang": "ko-KR",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
